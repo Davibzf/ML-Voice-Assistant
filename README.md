@@ -1,7 +1,7 @@
 # 🧠 ML Voice Assistant – V1
 
 
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue?style=plastic&logo=python)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue?style=plastic&logo=python)](https://python.org)
 [![Whisper](https://img.shields.io/badge/Whisper-OpenAI-black?style=plastic&logo=openai)](https://openai.com)
 [![Gemini](https://img.shields.io/badge/Gemini-Google-blue?style=plastic&logo=google)](https://deepmind.google)
 [![PyAudio](https://img.shields.io/badge/PyAudio-Audio-orange?style=plastic)](http://people.csail.mit.edu/hubert/pyaudio/)
@@ -70,7 +70,7 @@ Este assistente de voz é capaz de:
 | **LLM** | Google Gemini API | Processamento de linguagem natural |
 | **Áudio** | PyAudio + Wave | Captura e manipulação de áudio |
 | **TTS** | pyttsx3 | Síntese de voz offline |
-| **Concorrência** | Threading | Controle da gravação |
+| **Concorrência** | Callback PyAudio | Controle da gravação |
 
 ---
 
@@ -82,10 +82,10 @@ Este assistente de voz é capaz de:
 
 ### Dependências Python
 ```bash
-pyaudio
-wave
-whisper
-google-generativeai
+jupyterlab
+PyAudio
+openai-whisper
+google-genai
 pyttsx3
 ```
 
@@ -95,10 +95,10 @@ pyttsx3
 
 ```bash
 # Clone o repositório
-git clone https://github.com/seu-usuario/ml-voice-assistant.git
+git clone https://github.com/Davibzf/ML-Voice-Assistant.git
 
 # Entre no diretório
-cd ml-voice-assistant
+cd ML-Voice-Assistant
 
 # Instale as dependências
 pip install -r requirements.txt
@@ -108,17 +108,25 @@ pip install -r requirements.txt
 
 1. Acesse [Google AI Studio](https://makersuite.google.com/app/apikey)
 2. Gere sua chave da API Gemini
-3. Adicione no código:
+3. Configure a chave no terminal em que iniciará o JupyterLab.
 
-```python
-genai.configure(api_key="sua_chave_aqui")
+```powershell
+$env:GEMINI_API_KEY = "sua_chave_aqui"
 ```
+
+No Linux ou macOS:
+
+```bash
+export GEMINI_API_KEY="sua_chave_aqui"
+```
+
+O modelo pode ser configurado em `GEMINI_MODEL`. O texto transcrito é enviado à API Gemini. Não compartilhe gravações ou transcrições pessoais. Veja a [documentação do SDK](https://ai.google.dev/gemini-api/docs).
 
 ---
 
 ## 🚀 Como Executar
 
-Execute as células do notebook sequencialmente:
+Execute `jupyter lab`, abra `ML-VA.ipynb` e execute as células sequencialmente.
 
 | Etapa | Ação |
 |-------|------|
@@ -184,7 +192,7 @@ engine.say(resposta_ia)
 | ❌ **Sem wake word** | Precisa de interação manual |
 | ❌ **Dependência de internet** | API Gemini requer conexão |
 | ❌ **Processamento síncrono** | Bloqueante durante execução |
-| ❌ **Sem tratamento de erros** | Falhas não são capturadas |
+| ⚠️ **Tratamento parcial de erros** | Falhas da API ou do microfone podem exigir nova execução |
 
 ---
 
@@ -192,9 +200,9 @@ engine.say(resposta_ia)
 
 ### 🟢 V2 – Melhorias Imediatas
 - [ ] Loop contínuo de execução
-- [ ] Tratamento de exceções
+- [x] Tratamento básico de erros
 - [ ] Sistema de logs
-- [ ] Configurações externalizadas
+- [x] Chave e modelo Gemini por variáveis de ambiente
 
 ### 🟡 V3 – Funcionalidades Avançadas
 - [ ] Wake word detection ("Hey Assistente")
@@ -212,23 +220,15 @@ engine.say(resposta_ia)
 
 ## 🧪 Desafios Técnicos Enfrentados
 
-### 1. **Concorrência na Gravação**
-```python
-# Solução: Thread paralela para capturar ENTER durante gravação
-threading.Thread(target=wait_stop).start()
-```
+### 1. **Concorrência na gravação**
 
-### 2. **Preparação do Texto para TTS**
-```python
-# Limpeza de caracteres especiais com regex
-au = re.sub(r'[^a-zA-Z0-9]', '', resp)
-```
+O callback do PyAudio recebe os blocos de áudio em segundo plano enquanto o notebook aguarda o Enter. O fluxo encerra o microfone mesmo quando a execução é interrompida.
 
-### 3. **Performance do Whisper**
+### 2. **Performance do Whisper**
 - Escolha do modelo 'tiny' (mais leve) para execução local rápida
 - Taxa de amostragem configurada para 16000 Hz (otimizada para fala)
 
-### 4. **Integração Jupyter**
+### 3. **Integração Jupyter**
 - Adaptação do fluxo para execução em células
 - Controle manual via `input()` para gravação
 
@@ -262,7 +262,7 @@ Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para ma
 ```python
 # Configurações utilizadas
 RATE = 16000  # Hz (otimizado para reconhecimento de fala)
-CHUNK = 10000  # Tamanho do buffer
+CHUNK = 1024  # Tamanho do buffer
 FORMAT = pyaudio.paInt16  # Formato de áudio
 CHANNELS = 1  # Mono (ideal para voz)
 ```
