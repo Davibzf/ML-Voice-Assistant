@@ -1,0 +1,5 @@
+jupyterlab
+PyAudio
+openai-whisper
+google-genai
+pyttsx3
